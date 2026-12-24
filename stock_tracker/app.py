@@ -100,7 +100,7 @@ for column in ["price", "change_amount", "change_pct", "weekly_avg"]:
 display_df = pd.DataFrame({
     "銘柄名": df["name"].fillna(df["ticker"]),
     "ティッカー": df["ticker"],
-    "現在価格": df["price"],
+    "終値": df["price"],
     "前日比": df["change_amount"],
     "騰落率": df["change_pct"],
     "週平均価格": df["weekly_avg"],
@@ -108,11 +108,11 @@ display_df = pd.DataFrame({
 
 col_left, col_right = st.columns([2, 1])
 with col_left:
-    bar_df = display_df[["銘柄名", "現在価格"]].dropna(subset=["現在価格"])
+    bar_df = display_df[["銘柄名", "終値"]].dropna(subset=["終値"])
     if not bar_df.empty:
-        fig_bar = px.bar(bar_df, x="銘柄名", y="現在価格",
-                         title=f"{selected_sector} 主要銘柄価格比較",
-                         labels={"現在価格": "価格（円）"}, color="銘柄名",
+        fig_bar = px.bar(bar_df, x="銘柄名", y="終値",
+                         title=f"{selected_sector} 主要銘柄終値比較",
+                         labels={"終値": "価格（円）"}, color="銘柄名",
                          color_discrete_sequence=px.colors.qualitative.Pastel)
         fig_bar.update_layout(height=400, margin=dict(l=20, r=20, t=40, b=20))
         st.plotly_chart(fig_bar, use_container_width=True)
@@ -137,19 +137,20 @@ st.subheader("📋 詳細データ")
 final_cols = ["銘柄名"]
 if show_ticker:
     final_cols.append("ティッカー")
-final_cols.extend(["現在価格", "前日比"])
+final_cols.extend(["終値", "前日比"])
 if show_weekly_avg:
     final_cols.append("週平均価格")
 final_df_base = display_df[final_cols].copy()
 
 styled_final = final_df_base.style.format({
-    "現在価格": "{:,.2f}円", "前日比": "{:+,.2f}円", "週平均価格": "{:,.2f}円"
+    "終値": "{:,.2f}円", "前日比": "{:+,.2f}円", "週平均価格": "{:,.2f}円"
 }, na_rep="-").map(
     lambda value: "color: #2e7d32; font-weight: bold" if pd.notna(value) and value > 0
     else ("color: #d32f2f; font-weight: bold" if pd.notna(value) and value < 0 else ""),
     subset=["前日比"]
 )
 st.dataframe(styled_final, use_container_width=True, hide_index=True)
-st.caption("※データはYahoo Financeから取得しています。リアルタイム配信ではありません。")
+st.caption("※価格はYahoo Financeの最新確定終値です。場中の現在値ではありません。")
+
 
 
