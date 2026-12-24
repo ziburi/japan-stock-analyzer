@@ -5,6 +5,7 @@ import yfinance as yf
 import plotly.graph_objects as go
 import plotly.express as px
 import time
+from zoneinfo import ZoneInfo
 
 from stock_data import get_sector_data
 from config import SECTORS
@@ -24,6 +25,34 @@ st.markdown("""
 
 st.title("🇯🇵 日本株 セクター比較")
 
+
+def confirmed_closes(data, ticker):
+    """市場の終値確定前は当日分を除き、確定日足だけを返す。"""
+    if data.empty or "Close" not in data:
+        return pd.Series(dtype="float64")
+    close = data["Close"]
+    if isinstance(close, pd.DataFrame):
+        close = close.iloc[:, 0]
+    close = pd.to_numeric(close, errors="coerce").dropna()
+    if close.empty:
+        return close
+
+    market = {
+        "^N225": ("Asia/Tokyo", 15, 35),
+        "^GSPC": ("America/New_York", 16, 10),
+        "JPY=X": ("America/New_York", 17, 10),
+    }
+    timezone, close_hour, close_minute = market[ticker]
+    now = pd.Timestamp.now(tz=ZoneInfo(timezone))
+    last_date = pd.Timestamp(close.index[-1])
+    if last_date.tzinfo is not None:
+        last_date = last_date.tz_convert(timezone)
+    before_close = now.hour < close_hour or (now.hour == close_hour and now.minute < close_minute)
+    if last_date.date() == now.date() and before_close:
+        close = close.iloc[:-1]
+    return close
+
+
 # 市場指標
 st.subheader("📈 市場指標")
 indices = {"日経平均": "^N225", "S&P500": "^GSPC", "ドル円": "JPY=X"}
@@ -32,13 +61,7 @@ for (label, ticker), col in zip(indices.items(), cols):
     with col:
         try:
             data = yf.download(ticker, period="5d", interval="1d", progress=False, auto_adjust=False)
-            if data.empty or "Close" not in data:
-                st.warning(f"{label}の取得に失敗しました。")
-                continue
-            close = data["Close"]
-            if isinstance(close, pd.DataFrame):
-                close = close.iloc[:, 0]
-            close = pd.to_numeric(close, errors="coerce").dropna()
+            close = confirmed_closes(data, ticker)
             if close.empty:
                 st.warning(f"{label}の価格データがありません。")
                 continue
@@ -151,6 +174,4 @@ styled_final = final_df_base.style.format({
 )
 st.dataframe(styled_final, use_container_width=True, hide_index=True)
 st.caption("※価格はYahoo Financeの最新確定終値です。場中の現在値ではありません。")
-
-
 
