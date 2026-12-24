@@ -38,7 +38,7 @@ def confirmed_closes(data, ticker):
         return close
 
     market = {
-        "^N225": ("Asia/Tokyo", 15, 35),
+        "^N225": ("Asia/Tokyo", 15, 30),
         "^GSPC": ("America/New_York", 16, 10),
         "JPY=X": ("America/New_York", 17, 10),
     }

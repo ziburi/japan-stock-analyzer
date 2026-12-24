@@ -29,7 +29,7 @@ def _completed_daily_closes(close):
         last_date = last_date.tz_convert("Asia/Tokyo")
 
     # 東証の大引け後にデータが揃うまで数分待ってから当日分を採用する。
-    if last_date.date() == now_jst.date() and (now_jst.hour < 15 or (now_jst.hour == 15 and now_jst.minute < 35)):
+    if last_date.date() == now_jst.date() and (now_jst.hour < 15 or (now_jst.hour == 15 and now_jst.minute < 30)):
         return close.iloc[:-1]
     return close
 
@@ -74,5 +74,4 @@ def get_sector_data(sector_name):
         rows.append(row)
 
     return pd.DataFrame(rows, columns=columns)
-
 
