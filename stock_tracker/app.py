@@ -4,6 +4,7 @@ import streamlit as st
 import yfinance as yf
 import plotly.graph_objects as go
 import plotly.express as px
+import time
 
 from stock_data import get_sector_data
 from config import SECTORS
@@ -73,12 +74,14 @@ with st.sidebar:
     refresh_button = st.button("データを手動更新")
 
 cache_key = f"sector_df_{selected_sector}"
-if refresh_button:
-    st.session_state.pop(cache_key, None)
+fetched_key = f"{cache_key}_fetched_at"
+last_fetched = st.session_state.get(fetched_key, 0)
+needs_refresh = refresh_button or cache_key not in st.session_state or time.time() - last_fetched >= 60
 
-if cache_key not in st.session_state:
+if needs_refresh:
     with st.spinner(f"{selected_sector} のデータを取得中..."):
         st.session_state[cache_key] = get_sector_data(selected_sector)
+        st.session_state[fetched_key] = time.time()
 
 df = st.session_state[cache_key]
 if df is None or df.empty:
@@ -148,3 +151,5 @@ styled_final = final_df_base.style.format({
 )
 st.dataframe(styled_final, use_container_width=True, hide_index=True)
 st.caption("※データはYahoo Financeから取得しています。リアルタイム配信ではありません。")
+
+
