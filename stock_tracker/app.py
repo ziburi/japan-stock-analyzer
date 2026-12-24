@@ -112,7 +112,7 @@ if df is None or df.empty:
     st.stop()
 
 # データ列を補完し、表示用の日本語カラムを作成
-required = ["name", "ticker", "price", "change_amount", "change_pct", "weekly_avg"]
+required = ["name", "ticker", "price", "price_date", "change_amount", "change_pct", "weekly_avg"]
 for column in required:
     if column not in df.columns:
         df[column] = np.nan
@@ -123,6 +123,7 @@ for column in ["price", "change_amount", "change_pct", "weekly_avg"]:
 display_df = pd.DataFrame({
     "銘柄名": df["name"].fillna(df["ticker"]),
     "ティッカー": df["ticker"],
+    "終値日": df["price_date"],
     "終値": df["price"],
     "前日比": df["change_amount"],
     "騰落率": df["change_pct"],
@@ -160,7 +161,7 @@ st.subheader("📋 詳細データ")
 final_cols = ["銘柄名"]
 if show_ticker:
     final_cols.append("ティッカー")
-final_cols.extend(["終値", "前日比"])
+final_cols.extend(["終値日", "終値", "前日比"])
 if show_weekly_avg:
     final_cols.append("週平均価格")
 final_df_base = display_df[final_cols].copy()
